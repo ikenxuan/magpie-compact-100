@@ -27,6 +27,25 @@ test("invalid rules and requests below the threshold pass through", () => {
   assert.equal(onProvider(chatHistory(4), context("limited", [{ ...smallRule, threshold: 0 }])), undefined);
 });
 
+test("archive leaves computer-use screenshot history unchanged", () => {
+  const body = { model: "model", input: [
+    { role: "user", content: "Inspect the screen." },
+    { type: "computer_call", id: "call-item", call_id: "computer-1", status: "completed",
+      action: { type: "screenshot" }, pending_safety_checks: [] },
+    { type: "computer_call_output", call_id: "computer-1", output: {
+      type: "computer_screenshot", image_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRZcAAAAASUVORK5CYII="
+    } },
+    { role: "assistant", content: "Screen inspected." },
+    { role: "user", content: "Continue." },
+    { role: "assistant", content: "Done." },
+    { role: "user", content: "Next step." }
+  ] };
+  const original = structuredClone(body);
+  const ctx = context("limited", [{ ...smallRule, threshold: 3 }], "responses");
+  assert.equal(onProvider(body, ctx), undefined);
+  assert.deepEqual(body, original);
+});
+
 test("fallback to another supplier does not inherit a previous supplier's changes", () => {
   const body = chatHistory(4);
   const original = structuredClone(body);
